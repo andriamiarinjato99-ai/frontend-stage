@@ -1,0 +1,80 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Palette EQIMA : fond #1a2036, blocs #212940, menu #20283f */
+  :root {
+    color-scheme: dark;
+    --background: 227 35% 16%;          /* #1a2036 */
+    --foreground: 0 0% 100%;
+    --card: 225 32% 19%;                /* #212940 */
+    --card-foreground: 0 0% 100%;
+    --primary: 0 0% 100%;
+    --primary-foreground: 227 35% 16%;
+    --secondary: 225 30% 26%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 225 30% 23%;
+    --muted-foreground: 223 20% 70%;
+    --accent: 225 30% 27%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 359 85% 41%;         /* #bf1013 */
+    --destructive-foreground: 0 0% 100%;
+    --border: 225 28% 28%;
+    --input: 225 28% 30%;
+    --ring: 200 62% 55%;                /* bleu #48a4d4 */
+    --radius: 0.5rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+}
+
+@keyframes slide-in-right {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+@keyframes fade-in {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+.animate-slide-in-right { animation: slide-in-right 0.2s ease-out; }
+.animate-fade-in { animation: fade-in 0.15s ease-out; }
+
+/* Va-et-vient du titre « Plateforme de Production ! » : il traverse l'en-tête de gauche à droite, puis revient.
+   Désactivé si l'utilisateur réduit les animations (le titre reste alors centré). */
+@keyframes pingpong-title {
+  from { left: 0; transform: translateX(0); }
+  to { left: 100%; transform: translateX(-100%); }
+}
+.animate-pingpong-title { position: relative; animation: pingpong-title 7s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-pingpong-title { animation: none; left: 50%; transform: translateX(-50%); }
+}
+
+/* Graphiques de la semaine : les barres montent depuis l'axe l'une après l'autre, puis leurs valeurs apparaissent.
+   Rejoué à chaque changement de semaine. Désactivé si l'utilisateur réduit les animations. */
+@keyframes bar-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes bar-label {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.week-bar {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: bar-grow 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: filter 0.15s;
+}
+.week-bar:hover { filter: brightness(1.25); }
+.week-label { animation: bar-label 0.4s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .week-bar, .week-label { animation: none; }
+} 

@@ -6,9 +6,13 @@ import Dashboard from './pages/Dashboard'
 import ResteKreditPage from './pages/ResteKreditPage'
 import AssurancePage from './pages/AssurancePage'
 import VoyazeraProPage from './pages/VoyazeraProPage'
+import AchatKreditPage from './pages/AchatKreditPage'
+import ConsommationsPage from './pages/ConsommationsPage'
 import { Button } from './components/ui/button'
 import { DASHBOARD_ROLES, PAGES, RESOURCES } from './lib/resources'
 import { ASSURANCE_ITEMS, ASSURANCE_ROLES } from './lib/assurance'
+import { KREDIT_ITEMS, KREDIT_ROLES } from './lib/kredit'
+import { FACTURES_ITEMS, JIRAMA_ROLES } from './lib/jirama'
 import { currentUser, initAuth, logout } from './lib/auth'
 import { cn } from './lib/utils'
 
@@ -61,6 +65,10 @@ export default function App() {
   const page = pages.find((p) => p.key === current)
   const assuranceOk = allowed(ASSURANCE_ROLES)
   const assuranceItem = assuranceOk ? ASSURANCE_ITEMS.find((i) => i.key === current) : undefined
+  const kreditOk = allowed(KREDIT_ROLES)
+  const kreditItem = kreditOk ? KREDIT_ITEMS.find((i) => i.key === current) : undefined
+  const jiramaOk = allowed(JIRAMA_ROLES)
+  const jiramaItem = jiramaOk ? FACTURES_ITEMS.find((i) => i.key === current) : undefined
 
   if (!allowed(DASHBOARD_ROLES)) {
     return (
@@ -89,6 +97,8 @@ export default function App() {
         resources={resources}
         pages={pages}
         assurance={assuranceOk}
+        kredit={kreditOk}
+        jirama={jiramaOk}
         user={user}
         onLogout={logout}
       />
@@ -103,6 +113,14 @@ export default function App() {
             ) : (
               <AssurancePage key={assuranceItem.key} item={assuranceItem} />
             )
+          ) : kreditItem ? (
+            kreditItem.type === 'consommation' ? (
+              <ConsommationsPage key={kreditItem.key} item={kreditItem} />
+            ) : (
+              <AchatKreditPage key={kreditItem.key} item={kreditItem} />
+            )
+          ) : jiramaItem ? (
+            <AchatKreditPage key={jiramaItem.key} item={jiramaItem} />
           ) : page ? (
             <ResteKreditPage key={page.key} />
           ) : (

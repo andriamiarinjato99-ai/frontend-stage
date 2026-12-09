@@ -3,6 +3,8 @@ import { ChevronDown, ChevronUp, Home, LogOut, Menu } from 'lucide-react'
 import Logo from '../Logo'
 import { cn } from '../../lib/utils'
 import { ASSURANCE_GROUPS, ASSURANCE_SINGLE } from '../../lib/assurance'
+import { KREDIT_APRES_RESTE, KREDIT_AVANT_RESTE, KREDIT_GROUPS } from '../../lib/kredit'
+import { FACTURES_ENTREES } from '../../lib/jirama'
 
 const ROLE_LABELS = [
   ['admin', 'Administrateur'],
@@ -39,34 +41,46 @@ function NavItem({ active, onClick, icon: Icon, children }) {
   )
 }
 
-/** Section « Assurance » : groupes dépliables (Auto Moto, Voyazera) et Voyazera Pro. */
-function AssuranceMenu({ current, onSelect }) {
+/**
+ * Menu d'entrées dans l'ordre voulu : chaque entrée est soit un GROUPE dépliable (avec items : ses sous-pages), soit un
+ * élément simple (sans items). Utilisé par « Assurance » et par « Gestion Kréditéo ».
+ */
+function GroupMenu({ entrees, current, onSelect }) {
   const [opened, setOpened] = useState({})
   // Un groupe est ouvert si l'utilisateur l'a ouvert, ou s'il contient la page affichée
   const isOpen = (g) => opened[g.key] ?? g.items.some((i) => i.key === current)
 
   return (
     <ul className="space-y-1">
-      {ASSURANCE_GROUPS.map((g) => {
-        const open = isOpen(g)
+      {entrees.map((e) => {
+        if (!e.items) {
+          return (
+            <li key={e.key}>
+              <NavItem active={current === e.key} onClick={() => onSelect(e.key)} icon={e.icon}>
+                {e.label}
+              </NavItem>
+            </li>
+          )
+        }
+        const open = isOpen(e)
         const Chevron = open ? ChevronUp : ChevronDown
         return (
-          <li key={g.key}>
+          <li key={e.key}>
             <button
               type="button"
-              onClick={() => setOpened((o) => ({ ...o, [g.key]: !open }))}
+              onClick={() => setOpened((o) => ({ ...o, [e.key]: !open }))}
               className={cn(
                 'flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm text-white/90 transition-colors hover:bg-white/10',
                 open && 'bg-white/10',
               )}
             >
-              <g.icon className="size-[18px] shrink-0" />
-              <span className="flex-1 text-left">{g.label}</span>
+              <e.icon className="size-[18px] shrink-0" />
+              <span className="flex-1 text-left">{e.label}</span>
               <Chevron className="size-4 shrink-0" />
             </button>
             {open && (
               <ul className="mt-1 space-y-0.5">
-                {g.items.map((i) => (
+                {e.items.map((i) => (
                   <li key={i.key}>
                     <button
                       type="button"
@@ -86,20 +100,21 @@ function AssuranceMenu({ current, onSelect }) {
           </li>
         )
       })}
-      <li>
-        <NavItem active={current === ASSURANCE_SINGLE.key} onClick={() => onSelect(ASSURANCE_SINGLE.key)} icon={ASSURANCE_SINGLE.icon}>
-          {ASSURANCE_SINGLE.label}
-        </NavItem>
-      </li>
     </ul>
   )
 }
 
+const ASSURANCE_ENTREES = [...ASSURANCE_GROUPS, ASSURANCE_SINGLE]
+
 /**
  * resources et pages : uniquement ce qui est autorisé pour le rôle de l'utilisateur connecté.
  * assurance : true si le rôle peut voir la section « Assurance ».
+ * kredit : true si le rôle peut voir les pages Achat Kredit et Achat en détail (Gestion Kréditéo).
+ * jirama : true si le rôle peut voir la section « Factures JIRAMA ».
  */
-export default function Sidebar({ open, current, onSelect, onToggle, resources, pages = [], assurance = false, user, onLogout }) {
+export default function Sidebar({ open, current, onSelect, onToggle, resources, pages = [], assurance = false, kredit = false, jirama = false, user, onLogout }) {
+  // Gestion Kréditéo, dans l'ordre de la capture : Achat Kredit, Achat en détail, Consommations, Reste du Kredit (pages), Kredit entrant, Trier
+  const entreesKredit = kredit ? [...KREDIT_GROUPS, ...KREDIT_AVANT_RESTE, ...pages, ...KREDIT_APRES_RESTE] : pages
   return (
     <aside
       className={cn(
@@ -138,22 +153,21 @@ export default function Sidebar({ open, current, onSelect, onToggle, resources, 
         {assurance && (
           <>
             <SectionLabel>Assurance</SectionLabel>
-            <AssuranceMenu current={current} onSelect={onSelect} />
+            <GroupMenu entrees={ASSURANCE_ENTREES} current={current} onSelect={onSelect} />
           </>
         )}
 
-        {pages.length > 0 && (
+        {entreesKredit.length > 0 && (
           <>
             <SectionLabel>Gestion Kréditéo</SectionLabel>
-            <ul className="space-y-1">
-              {pages.map((p) => (
-                <li key={p.key}>
-                  <NavItem active={current === p.key} onClick={() => onSelect(p.key)} icon={p.icon}>
-                    {p.label}
-                  </NavItem>
-                </li>
-              ))}
-            </ul>
+            <GroupMenu entrees={entreesKredit} current={current} onSelect={onSelect} />
+          </>
+        )}
+
+        {jirama && (
+          <>
+            <SectionLabel>Factures JIRAMA</SectionLabel>
+            <GroupMenu entrees={FACTURES_ENTREES} current={current} onSelect={onSelect} />
           </>
         )}
       </nav>

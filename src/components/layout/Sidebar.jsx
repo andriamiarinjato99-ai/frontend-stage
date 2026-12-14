@@ -5,6 +5,8 @@ import { cn } from '../../lib/utils'
 import { ASSURANCE_GROUPS, ASSURANCE_SINGLE } from '../../lib/assurance'
 import { KREDIT_APRES_RESTE, KREDIT_AVANT_RESTE, KREDIT_GROUPS } from '../../lib/kredit'
 import { FACTURES_ENTREES } from '../../lib/jirama'
+import { AGENCES_ENTREES } from '../../lib/agences'
+import { RECHARGES_ENTREES } from '../../lib/recharges'
 
 const ROLE_LABELS = [
   ['admin', 'Administrateur'],
@@ -111,8 +113,9 @@ const ASSURANCE_ENTREES = [...ASSURANCE_GROUPS, ASSURANCE_SINGLE]
  * assurance : true si le rôle peut voir la section « Assurance ».
  * kredit : true si le rôle peut voir les pages Achat Kredit et Achat en détail (Gestion Kréditéo).
  * jirama : true si le rôle peut voir la section « Factures JIRAMA ».
+ * agences, recharges : true si le rôle peut voir « Agences et Cashpoints » et « Code de recharges » (placées sous « Accueil », comme Jirama).
  */
-export default function Sidebar({ open, current, onSelect, onToggle, resources, pages = [], assurance = false, kredit = false, jirama = false, user, onLogout }) {
+export default function Sidebar({ open, current, onSelect, onToggle, resources, pages = [], assurance = false, kredit = false, jirama = false, agences = false, recharges = false, user, onLogout }) {
   // Gestion Kréditéo, dans l'ordre de la capture : Achat Kredit, Achat en détail, Consommations, Reste du Kredit (pages), Kredit entrant, Trier
   const entreesKredit = kredit ? [...KREDIT_GROUPS, ...KREDIT_AVANT_RESTE, ...pages, ...KREDIT_APRES_RESTE] : pages
   return (
@@ -134,6 +137,28 @@ export default function Sidebar({ open, current, onSelect, onToggle, resources, 
         <NavItem active={current === 'dashboard'} onClick={() => onSelect('dashboard')} icon={Home}>
           Accueil
         </NavItem>
+
+        {/* Juste sous « Accueil » : 1. Factures JIRAMA, 2. Agences et Cashpoints, 3. Code de recharges */}
+        {jirama && (
+          <>
+            <SectionLabel>Factures JIRAMA</SectionLabel>
+            <GroupMenu entrees={FACTURES_ENTREES} current={current} onSelect={onSelect} />
+          </>
+        )}
+
+        {agences && (
+          <>
+            <SectionLabel>Agences et Cashpoints</SectionLabel>
+            <GroupMenu entrees={AGENCES_ENTREES} current={current} onSelect={onSelect} />
+          </>
+        )}
+
+        {recharges && (
+          <>
+            <SectionLabel>Code de recharges</SectionLabel>
+            <GroupMenu entrees={RECHARGES_ENTREES} current={current} onSelect={onSelect} />
+          </>
+        )}
 
         {resources.length > 0 && (
           <>
@@ -161,13 +186,6 @@ export default function Sidebar({ open, current, onSelect, onToggle, resources, 
           <>
             <SectionLabel>Gestion Kréditéo</SectionLabel>
             <GroupMenu entrees={entreesKredit} current={current} onSelect={onSelect} />
-          </>
-        )}
-
-        {jirama && (
-          <>
-            <SectionLabel>Factures JIRAMA</SectionLabel>
-            <GroupMenu entrees={FACTURES_ENTREES} current={current} onSelect={onSelect} />
           </>
         )}
       </nav>

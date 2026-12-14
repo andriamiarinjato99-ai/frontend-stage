@@ -38,12 +38,12 @@ const VOCABULAIRE = {
   aucun: 'Aucune facture.',
 }
 
-// La colonne « Type » vaut toujours « Facture » ; un clic sur une ligne ouvre le détail.
+// La colonne « Type » vaut toujours « Facture » ; un clic sur une ligne ouvre le détail au format Jirakairy (FactureDetailModal).
 const COMMUN = {
   vocabulaire: VOCABULAIRE,
   libelles: LIBELLES_FACTURE,
   colonnesPlus: [{ name: '__type', label: 'Type', constante: 'Facture' }],
-  detail: true,
+  detail: 'facture',
   fichierCsv: 'Factures.csv',
 }
 

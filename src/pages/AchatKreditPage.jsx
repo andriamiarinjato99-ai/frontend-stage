@@ -4,6 +4,7 @@ import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table'
 import DetailModal from '../components/DetailModal'
+import FactureDetailModal from '../components/FactureDetailModal'
 import Pagination from '../components/Pagination'
 import { api } from '../lib/api'
 import { telechargerCsv } from '../lib/csv'
@@ -19,7 +20,9 @@ import { NOMBRES_ITEMS } from '../lib/kredit'
 //   colonnesPlus                          colonnes ajoutées, { name, label, constante }
 //   variantes                             boutons d'affichage { libelle, params } (par défaut : « Afficher »)
 //   nombres, fichierCsv, vocabulaire      choix du nombre d'éléments, nom du CSV, textes
-//   detail                                true : un clic sur une ligne ouvre la fenêtre de détail
+//   detail                                true : un clic sur une ligne ouvre la fenêtre de détail ; 'facture' : même chose, au format Jirakairy (facture JIRAMA) ; 'fiche' : au format Jirakairy avec tous les champs reçus
+//   normaliser                            fonction qui ramène une réponse { content, totalPages, … } au format { data, totalPage, totalItem }
+//   masquer                               noms de champs à ne pas afficher en colonnes (quand les colonnes sont déduites des champs reçus)
 
 const LIGNES_LOCALES = 200     // au-delà de 500 lignes reçues (« Tous »), on affiche 200 lignes à la fois pour ne pas figer le navigateur
 const SEUIL_LOCAL = 500
@@ -61,9 +64,9 @@ const colonneDe = (nom, libelles = {}) => ({
 })
 
 /** Colonnes déduites des champs réellement reçus (hors objets imbriqués), dans l'ordre d'apparition. */
-function colonnesDepuis(lignes, libelles) {
+function colonnesDepuis(lignes, libelles, masquer = []) {
   const noms = []
-  lignes.slice(0, 200).forEach((l) => Object.keys(l || {}).forEach((k) => !noms.includes(k) && !estObjet(l[k]) && noms.push(k)))
+  lignes.slice(0, 200).forEach((l) => Object.keys(l || {}).forEach((k) => !noms.includes(k) && !masquer.includes(k) && !estObjet(l[k]) && noms.push(k)))
   return noms.map((n) => colonneDe(n, libelles))
 }
 
@@ -98,7 +101,8 @@ export default function AchatKreditPage({ item }) {
     setChargement(true)
     setErreur('')
     try {
-      const data = await api(item.path, { params: { page, ...params } })
+      const brut = await api(item.path, { params: { page, ...params } })
+      const data = item.normaliser ? item.normaliser(brut) : brut
       setResultat({ data: data?.data ?? [], totalPage: data?.totalPage ?? 0, totalItem: data?.totalItem ?? 0, page, params })
       setPageLocale(0)
     } catch (e) {
@@ -122,7 +126,7 @@ export default function AchatKreditPage({ item }) {
   const aller = (page) => lancer(page, resultat.params)
 
   const lignes = resultat?.data ?? []
-  const colonnes = [...(item.colonnes ?? colonnesDepuis(lignes, item.libelles)), ...(item.colonnesPlus ?? [])]
+  const colonnes = [...(item.colonnes ?? colonnesDepuis(lignes, item.libelles, item.masquer)), ...(item.colonnesPlus ?? [])]
   const valeurCellule = (c, l) => (c.constante !== undefined ? c.constante : formater(c, l[c.name]))
 
   function exporterCsv() {
@@ -136,7 +140,7 @@ export default function AchatKreditPage({ item }) {
   /** Détail d'une ligne : tous ses champs, dans l'ordre reçu. */
   const champsDetail = (l) =>
     Object.keys(l)
-      .filter((k) => !estObjet(l[k]))
+      .filter((k) => !estObjet(l[k]) && !(item.masquer ?? []).includes(k))
       .map((k) => ({ label: item.libelles?.[k] ?? humaniser(k), valeur: formater(colonneDe(k, item.libelles), l[k]) }))
 
   const local = lignes.length > SEUIL_LOCAL
@@ -287,7 +291,13 @@ export default function AchatKreditPage({ item }) {
         </div>
       )}
 
-      {detail && <DetailModal titre={item.titre} champs={champsDetail(detail)} onClose={() => setDetail(null)} />}
+      {detail && (item.detail === 'facture' ? (
+        <FactureDetailModal facture={detail} onClose={() => setDetail(null)} />
+      ) : item.detail === 'fiche' ? (
+        <FactureDetailModal champs={champsDetail(detail)} onClose={() => setDetail(null)} />
+      ) : (
+        <DetailModal titre={item.titre} champs={champsDetail(detail)} onClose={() => setDetail(null)} />
+      ))}
     </div>
   )
 }

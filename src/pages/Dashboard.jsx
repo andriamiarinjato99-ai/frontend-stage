@@ -10,7 +10,8 @@ import HistoriqueAnnuel from '../components/HistoriqueAnnuel'
 import { currentUser } from '../lib/auth'
 
 // 6100547 -> « 6.100.547 »
-const fmt = (n) => Number(n || 0).toLocaleString('de-DE')
+// Nombres entiers : les Ariary sont arrondis (302,84 -> 303 ; 302,30 -> 302), puis « 1.777.303 »
+const fmt = (n) => Math.round(Number(n || 0)).toLocaleString('de-DE')
 const ar = (n) => `${fmt(n)} Ar`
 const mga = (n) => `${fmt(n)} MGA`
 const arOuTiret = (n) => (n === null || n === undefined ? '—' : ar(n))   // « — » quand l'API externe est indisponible
@@ -68,6 +69,8 @@ function withDividers(items) {
   return items.flatMap((item, i) => (i === 0 ? [item] : [<Divider key={`sep-${i}`} />, item]))
 }
 
+const NOMS_INDISPO = { factures: 'Factures', recharges: 'Recharges', loowatt: 'Loowatt' }
+
 function formatDate(iso) {
   const [y, m, day] = String(iso).split('-')
   return `${day}-${m}-${y}`
@@ -115,6 +118,11 @@ export default function Dashboard() {
 
   if (!data) return errorBox || <p className="text-sm text-muted-foreground">Chargement…</p>
   const { chiffreAffaires: ca, montant, transactions } = data
+  // Blocs dont l'API externe n'a pas répondu : « — » à la place d'un 0 trompeur
+  const indispo = new Set(data.indisponibles || [])
+  const montantOu = (cle, n) => (indispo.has(cle) ? '—' : ar(n))
+  const nombreOu = (cle, n) => (indispo.has(cle) ? '—' : fmt(n))
+  const jirakaikyIndispo = indispo.has('factures') || indispo.has('recharges')
   // Blocs visibles selon le rôle (renvoyés par l'API) : eqima = tout, jirama = Jirakaiky, aro = Aro, loowatt = Loowatt
   // Graphiques de la semaine : réservés au seul rôle eqima (le backend refuse aussi les autres)
   const peutVoirGraphiques = !!currentUser()?.roles.includes('eqima')
@@ -124,11 +132,11 @@ export default function Dashboard() {
   const groupesMontant = []
   if (sections.jirakaiky) {
     groupesMontant.push(
-      <Group key="jirakaiky" title="Jirakaiky" value={ar(montant.jirakaiky.total)}>
+      <Group key="jirakaiky" title="Jirakaiky" value={jirakaikyIndispo ? '—' : ar(montant.jirakaiky.total)}>
         <Row
           items={[
-            { label: 'Factures', value: ar(montant.jirakaiky.factures) },
-            { label: 'Recharges', value: ar(montant.jirakaiky.recharges) },
+            { label: 'Factures', value: montantOu('factures', montant.jirakaiky.factures) },
+            { label: 'Recharges', value: montantOu('recharges', montant.jirakaiky.recharges) },
           ]}
         />
       </Group>,
@@ -150,7 +158,7 @@ export default function Dashboard() {
   if (sections.loowatt) {
     groupesMontant.push(
       <div key="loowatt" className="pb-4 pt-4">
-        <Stat label="Loowatt" value={ar(montant.loowatt)} />
+        <Stat label="Loowatt" value={montantOu('loowatt', montant.loowatt)} />
       </div>,
     )
   }
@@ -158,11 +166,11 @@ export default function Dashboard() {
   const groupesNombre = []
   if (sections.jirakaiky) {
     groupesNombre.push(
-      <Group key="jirakaiky" title="Jirakaiky" value={fmt(transactions.jirakaiky.total)}>
+      <Group key="jirakaiky" title="Jirakaiky" value={jirakaikyIndispo ? '—' : fmt(transactions.jirakaiky.total)}>
         <Row
           items={[
-            { label: 'Factures', value: fmt(transactions.jirakaiky.factures) },
-            { label: 'Recharges', value: fmt(transactions.jirakaiky.recharges) },
+            { label: 'Factures', value: nombreOu('factures', transactions.jirakaiky.factures) },
+            { label: 'Recharges', value: nombreOu('recharges', transactions.jirakaiky.recharges) },
           ]}
         />
       </Group>,
@@ -184,7 +192,7 @@ export default function Dashboard() {
   if (sections.loowatt) {
     groupesNombre.push(
       <div key="loowatt" className="pb-4 pt-4">
-        <Stat label="Loowatt" value={fmt(transactions.loowatt)} />
+        <Stat label="Loowatt" value={nombreOu('loowatt', transactions.loowatt)} />
       </div>,
     )
   }
@@ -198,6 +206,12 @@ export default function Dashboard() {
           <LiveBadge connected={connected} />
         </div>
       </div>
+
+      {indispo.size > 0 && (
+        <p className="rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-center text-sm text-amber-400">
+          Chiffres indisponibles : {[...indispo].map((c) => NOMS_INDISPO[c] ?? c).join(', ')}. Leur API ne répond pas ou répond autrement que prévu ; ils sont comptés comme 0 dans les totaux.
+        </p>
+      )}
 
       <div className={cn('grid gap-5', nbCartes === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2')}>
         {/* ------------------------------------------------ Chiffre d'affaires (eqima / admin) */}

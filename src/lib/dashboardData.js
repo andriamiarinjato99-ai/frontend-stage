@@ -91,5 +91,6 @@ export async function loadDashboardData() {
     chiffreAffaires,
     montant: stats.montant,
     transactions: stats.transactions,
+    indisponibles: stats.indisponibles ?? [],   // blocs (factures, recharges, loowatt) dont l'API externe n'a pas répondu
   }
 }

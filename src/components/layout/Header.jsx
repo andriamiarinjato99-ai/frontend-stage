@@ -1,4 +1,8 @@
 import { Menu } from 'lucide-react'
+import { isDevelopment } from '../../config/env'
+
+// « npm run dev » (VITE_APP_ENV=development) affiche « Développement » ; les autres modes gardent « Production ».
+const TITRE = isDevelopment ? 'Plateforme de Développement !' : 'Plateforme de Production !'
 
 export default function Header({ sidebarOpen, onToggleSidebar }) {
   return (
@@ -12,7 +16,7 @@ export default function Header({ sidebarOpen, onToggleSidebar }) {
       </div>
       <p className="flex h-full flex-1 items-center overflow-hidden">
         <span className="animate-pingpong-title whitespace-nowrap text-lg font-bold text-eqima-red">
-          Plateforme de Production !
+          {TITRE}
         </span>
       </p>
       <div className="w-9" />

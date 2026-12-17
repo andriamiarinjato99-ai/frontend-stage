@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { api } from '../lib/api'
 
 // Graphique hebdomadaire en barres groupées (2 ou 3 séries par jour), avec les boutons Semaine Précédente / Suivante.
-// Une semaine = un appel à GET /api/dashboard/semaine. Dessiné en SVG : aucune bibliothèque à installer.
+// Une « semaine » = 7 jours consécutifs, le plus récent (hier) à gauche. Le jour en cours n'est pas affiché : il est déjà dans
+// les cartes du haut de l'accueil. Un appel à GET /api/dashboard/semaine. Dessiné en SVG : aucune bibliothèque à installer.
 //
 // Props :
 //   titre      titre de la carte
@@ -13,6 +14,11 @@ import { api } from '../lib/api'
 //   refreshKey change à chaque rafraîchissement du dashboard (minuterie ou événement en direct) -> rechargement
 
 const JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
+/** « 2026-12-16 » -> « Mer » (le jour de la semaine de la date, quelle que soit sa place dans le graphique) */
+const nomJour = (s) => {
+  const [y, m, d] = String(s).split('-').map(Number)
+  return JOURS[(new Date(y, m - 1, d).getDay() + 6) % 7]
+}
 
 const W = 720
 const H = 320
@@ -56,7 +62,7 @@ function Legende({ couleur, texte }) {
 }
 
 export default function WeekChart({ titre, series, unite = '', compact = false, boutons, refreshKey }) {
-  const [decalage, setDecalage] = useState(0) // 0 = semaine courante, -1 = la précédente…
+  const [decalage, setDecalage] = useState(0) // 0 = les 7 jours qui finissent hier, -1 = les 7 d'avant…
   const [semaine, setSemaine] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -65,7 +71,7 @@ export default function WeekChart({ titre, series, unite = '', compact = false, 
     setLoading(true)
     try {
       const d = new Date()
-      d.setDate(d.getDate() + decalage * 7)
+      d.setDate(d.getDate() - 1 + decalage * 7) // dernier jour de la période : hier, puis 7 jours de moins à chaque « précédente »
       setSemaine(await api('/api/dashboard/semaine', { params: { date: iso(d) } }))
       setError('')
     } catch (e) {
@@ -93,7 +99,6 @@ export default function WeekChart({ titre, series, unite = '', compact = false, 
   const largeurGroupe = n * bw + (n - 1) * ecart
   const hauteur = (v) => (v / haut) * plotH
   const graduations = Array.from({ length: Math.round(haut / graduation) + 1 }, (_, i) => i * graduation)
-  const aujourdhui = iso(new Date())
   const etiquette = (v) => (compact ? abrege(v) : String(v))
 
   const bouton = 'rounded-md px-4 py-2 text-sm font-medium text-white transition-colors disabled:cursor-not-allowed disabled:opacity-40'
@@ -143,7 +148,6 @@ export default function WeekChart({ titre, series, unite = '', compact = false, 
                 rang: k,
                 x: centre - largeurGroupe / 2 + k * (bw + ecart),
               }))
-              const auj = j.date === aujourdhui
               return (
                 <g key={j.date}>
                   {barres.map((b) => {
@@ -181,9 +185,9 @@ export default function WeekChart({ titre, series, unite = '', compact = false, 
                     x={centre}
                     y={H - M.b + 20}
                     textAnchor="middle"
-                    className={auj ? 'fill-eqima-green text-[12px] font-semibold' : 'fill-foreground text-[12px]'}
+                    className="fill-foreground text-[12px]"
                   >
-                    {JOURS[i]}
+                    {nomJour(j.date)}
                   </text>
                   <text x={centre} y={H - M.b + 36} textAnchor="middle" className="fill-muted-foreground text-[11px]">
                     {jourMois(j.date)}

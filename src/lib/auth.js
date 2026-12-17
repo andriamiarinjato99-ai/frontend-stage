@@ -47,12 +47,26 @@ export function logout() {
   return keycloak.logout({ redirectUri: window.location.origin })
 }
 
-/** Nom et rôles (en minuscules) lus dans le token. Les droits réels sont vérifiés par l'API. */
+// Groupes Keycloak (claim « user_groups ») reconnus par la console, et le rôle que chacun donne. Les autres groupes (Loowatt,
+// Cashpoint, CNaPS…) n'ouvrent rien pour l'instant. Même liste que le backend (SecurityConfig.ROLE_PAR_GROUPE).
+const ROLE_PAR_GROUPE = { EQIMA: 'eqima', JIRAMA: 'jirama', ARO: 'aro' }
+
+/** ['EQIMA'], ['/JIRAMA'] ou ['/EQIMA/Tana'] -> ['eqima'], ['jirama'], ['eqima'] (chaque niveau d'un chemin de groupe compte). */
+function rolesDepuisGroupes(groupes) {
+  if (!Array.isArray(groupes)) return []
+  return groupes
+    .flatMap((g) => String(g).split('/'))
+    .map((niveau) => ROLE_PAR_GROUPE[niveau.trim().toUpperCase()])
+    .filter(Boolean)
+}
+
+/** Nom et rôles (en minuscules) lus dans le token : groupes user_groups + rôles realm. Les droits réels sont vérifiés par l'API. */
 export function currentUser() {
   const p = keycloak.tokenParsed
   if (!p) return null
+  const rolesRealm = (p.realm_access?.roles || []).map((r) => String(r).toLowerCase())
   return {
     username: p.preferred_username || p.name || 'utilisateur',
-    roles: (p.realm_access?.roles || []).map((r) => String(r).toLowerCase()),
+    roles: [...new Set([...rolesRealm, ...rolesDepuisGroupes(p.user_groups)])],
   }
 }
